@@ -3,6 +3,7 @@ import { getOrgContext } from "@/lib/auth";
 import { fail, handle, ok } from "@/lib/http";
 import { createStripeTopUp, stripeConfigured } from "@/lib/billing/stripe";
 import { initiateMpesaTopUp, mpesaConfigured } from "@/lib/billing/mpesa";
+import { appUrl as appUrlFromEnv } from "@/lib/app-url";
 
 const schema = z.object({
   provider: z.enum(["stripe", "mpesa"]),
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
     if (!ctx) return fail("Unauthorized", 401);
     if (!["owner", "admin"].includes(ctx.role)) return fail("Only workspace admins can top up the wallet.", 403);
     const body = schema.parse(await req.json());
-    const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+    const appUrl = appUrlFromEnv();
 
     if (body.provider === "stripe") {
       if (!stripeConfigured()) return fail("Stripe is not configured. Set STRIPE_SECRET_KEY.", 503);

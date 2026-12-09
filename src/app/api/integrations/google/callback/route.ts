@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyState, exchangeGoogleCode, listGscSites, matchGscProperty, storeGscIntegration } from "@/lib/integrations/gsc";
+import { appUrl as appUrlFromEnv } from "@/lib/app-url";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+  const appUrl = appUrlFromEnv();
   const error = url.searchParams.get("error");
   const state = url.searchParams.get("state");
   if (error) return NextResponse.redirect(`${appUrl}/integrations?google=denied`);

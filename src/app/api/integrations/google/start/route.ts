@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getOrgContext } from "@/lib/auth";
 import { gscConfigured, gscAuthUrl, buildState } from "@/lib/integrations/gsc";
+import { appUrl as appUrlFromEnv } from "@/lib/app-url";
 
 export async function GET(req: Request) {
   const ctx = await getOrgContext();
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
       { status: 400 }
     );
   }
-  const redirectUri = `${process.env.APP_URL ?? "http://localhost:3000"}/api/integrations/google/callback`;
+  const redirectUri = `${appUrlFromEnv()}/api/integrations/google/callback`;
   const state = buildState({ websiteId, organizationId: ctx.organization.id, ts: Date.now() });
   return NextResponse.redirect(gscAuthUrl(redirectUri, state));
 }

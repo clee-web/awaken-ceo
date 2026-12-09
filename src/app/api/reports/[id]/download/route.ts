@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { getOrgContext } from "@/lib/auth";
 import { fail } from "@/lib/http";
 
-const STORAGE_DIR = path.join(process.cwd(), "storage", "reports");
+const STORAGE_DIR = process.env.REPORT_DIR ?? path.join(process.cwd(), "storage", "reports");
 
 export async function GET(_req: Request, ctxPromise: RouteContext<"/api/reports/[id]/download">) {
   const { params } = ctxPromise;

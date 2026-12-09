@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getOrgContext } from "@/lib/auth";
 import { fail, handle, ok } from "@/lib/http";
 import { createStripeCheckout, stripeConfigured } from "@/lib/billing/stripe";
+import { appUrl as appUrlFromEnv } from "@/lib/app-url";
 
 const schema = z.object({ planCode: z.enum(["starter", "pro", "agency"]) });
 
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     const { planCode } = schema.parse(await req.json());
 
     try {
-      const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+      const appUrl = appUrlFromEnv();
       const { url } = await createStripeCheckout({ organizationId: ctx.organization.id, planCode, email: ctx.user.email, appUrl });
       return ok({ url });
     } catch (err) {

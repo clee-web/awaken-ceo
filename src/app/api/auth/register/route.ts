@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     });
     store.set("awaken_org", org.id, { httpOnly: true, sameSite: "lax", path: "/", expires: expiresAt });
 
-    const appUrl = (process.env.APP_URL ?? new URL(req.url).origin).replace(/\/+$/, "");
+    const appUrl = (process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? new URL(req.url).origin).replace(/\/+$/, "");
     const mail = verificationEmail(user.name, `${appUrl}/verify-email?token=${verifyToken}`);
     const sent = await sendEmail({ to: email, ...mail });
     if (!sent.ok && process.env.NODE_ENV === "production") {

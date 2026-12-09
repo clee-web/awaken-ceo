@@ -5,11 +5,17 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:prod": "node scripts/build-schema.mjs && npx prisma generate --schema .build/schema.prisma && next build",
+    "heroku-postbuild": "npm run build:prod",
     "start": "next start",
     "lint": "eslint",
     "db:push": "prisma db push",
+    "db:push:prod": "prisma db push --skip-generate --schema .build/schema.prisma",
     "db:seed": "tsx prisma/seed.ts",
     "test": "vitest run"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

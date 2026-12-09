@@ -4,7 +4,9 @@ import path from "node:path";
 import PDFDocument from "pdfkit";
 import { db } from "../db";
 
-const STORAGE_DIR = path.join(process.cwd(), "storage", "reports");
+// REPORT_DIR lets platforms with ephemeral or mounted storage redirect files
+// (e.g. a Heroku dyno writing to /tmp, which does not survive restarts).
+const STORAGE_DIR = process.env.REPORT_DIR ?? path.join(process.cwd(), "storage", "reports");
 
 type Line = { label: string; value: string };
 

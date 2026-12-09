@@ -48,3 +48,6 @@ prisma/*.db-journal
 
 # keep example env
 !.env.example
+
+# production build artifacts (generated schema)
+/.build/

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink, Search } from "lucide-react";
 import { requireOrg } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { appUrl as appUrlFromEnv } from "@/lib/app-url";
 import { timeAgo, shortDate } from "@/lib/format";
 import { Badge, Card, Empty, Mono, PageHeader } from "@/components/ui";
 import { CopyButton, VerifyWebsite } from "@/components/websites/verify";
@@ -29,7 +30,7 @@ export default async function WebsiteDetail({ params, searchParams }: PageProps<
   if (!website) notFound();
 
   const verification = website.verifications[0];
-  const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+  const appUrl = appUrlFromEnv();
   const trackerSnippet = `<script\n  src="${appUrl}/t.js"\n  data-site-id="${website.trackingSite?.siteKey ?? ""}"\n  async\n></script>`;
   const conversionSnippet = `// after a signup / purchase on your site\nawaken.conversion("${website.conversionGoals[0]?.apiKey ?? "YOUR_GOAL_KEY"}", { valueCents: 4900, currency: "USD" });`;
   const gsc = website.integrations.find((i) => i.kind === "gsc" && i.status === "connected");
