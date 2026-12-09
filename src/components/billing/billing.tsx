@@ -42,18 +42,51 @@ export function TopUpForm({ mpesaEnabled, stripeEnabled }: { mpesaEnabled: boole
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+
+  async function pollStatus(checkoutRequestId: string) {
+    for (let attempt = 1; attempt <= 20; attempt++) {
+      await new Promise((r) => setTimeout(r, attempt === 1 ? 4000 : 6000));
+      try {
+        const res = await fetch("/api/billing/mpesa/status", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ checkoutRequestId }),
+        });
+        const json = (await res.json()) as { status?: string; message?: string; error?: string };
+        if (json.status === "succeeded") {
+          setPendingId(null);
+          setError(null);
+          setMessage(json.message ?? "Payment confirmed — wallet credited.");
+          router.refresh();
+          return;
+        }
+        if (json.status === "failed") {
+          setPendingId(null);
+          setMessage(null);
+          setError(json.message ?? "The payment was not completed.");
+          return;
+        }
+        setMessage(json.message ?? "Waiting for Safaricom to confirm the payment…");
+      } catch {
+        // Network hiccup — keep polling.
+      }
+    }
+    setMessage("Still waiting for Safaricom. Use “Check payment status” in a minute.");
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     setMessage(null);
+    setPendingId(null);
     const res = await fetch("/api/billing/topup", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ provider, amount: Number(amount), phone: phone || undefined }),
     });
-    const json = (await res.json()) as { url?: string; message?: string; error?: string };
+    const json = (await res.json()) as { url?: string; message?: string; error?: string; checkoutRequestId?: string };
     setBusy(false);
     if (!res.ok) return setError(json.error ?? "Top-up failed");
     if (json.url) {
@@ -61,6 +94,10 @@ export function TopUpForm({ mpesaEnabled, stripeEnabled }: { mpesaEnabled: boole
       return;
     }
     setMessage(json.message ?? "Check your phone to complete the payment.");
+    if (json.checkoutRequestId) {
+      setPendingId(json.checkoutRequestId);
+      void pollStatus(json.checkoutRequestId);
+    }
     router.refresh();
   }
 
@@ -105,7 +142,19 @@ export function TopUpForm({ mpesaEnabled, stripeEnabled }: { mpesaEnabled: boole
       </button>
       {message ? <div className="rounded-lg border border-cyan/40 bg-cyan/10 px-2.5 py-2 text-[10px] text-cyan">{message}</div> : null}
       {error ? <div className="rounded-lg border border-rose/40 bg-rose/10 px-2.5 py-2 text-[10px] text-rose">{error}</div> : null}
-      <p className="text-[10px] leading-relaxed text-muted">Funds are credited only after the payment provider confirms. Pending M-Pesa requests stay pending until Safaricom calls our verified webhook.</p>
+      {pendingId && !busy ? (
+        <button
+          type="button"
+          className="btn btn-ghost h-8 w-full text-[12px]"
+          onClick={() => {
+            setError(null);
+            void pollStatus(pendingId);
+          }}
+        >
+          Check payment status
+        </button>
+      ) : null}
+      <p className="text-[10px] leading-relaxed text-muted">Funds are credited only after Safaricom confirms. If the callback is delayed, we verify the payment directly with Daraja&apos;s STK query before crediting.</p>
     </form>
   );
 }

@@ -27,7 +27,7 @@ Generated PDF reports are written to `storage/reports` relative to the process C
 ## 4. Webhooks
 
 - Stripe → `POST https://<APP_URL>/api/webhooks/stripe` with events `checkout.session.completed`, `invoice.paid`, `customer.subscription.deleted`. Signature verification is mandatory; missing `STRIPE_WEBHOOK_SECRET` rejects all events.
-- M-Pesa → `POST https://<APP_URL>/api/webhooks/mpesa` (set `MPESA_CALLBACK_URL`). The client currently targets Safaricom's sandbox; switch the base URL in `src/lib/billing/mpesa.ts` for production Daraja.
+- M-Pesa → `POST https://<APP_URL>/api/webhooks/mpesa` (set `MPESA_CALLBACK_URL`). Set `MPESA_ENV=production` to target `api.safaricom.co.ke` (sandbox by default); `MPESA_TRANSACTION_TYPE=till` switches to a Buy Goods shortcode. If the callback is delayed, the billing page verifies the STK result through `/api/billing/mpesa/status` (Daraja's STK query) before crediting.
 
 ## 5. Worker
 
@@ -65,7 +65,7 @@ Work through this in order; each step is verifiable.
 1. **Host** — deploy to a host that keeps a Node process alive (not serverless). Set `APP_URL` to the HTTPS origin, plus strong `AUTH_SECRET` and 32-byte `CREDENTIALS_KEY`. Point `DATABASE_URL` at Postgres and run `prisma db push`, then `prisma/rls.sql` if using Supabase.
 2. **Email** — create a Resend account, verify your sending domain, set `RESEND_API_KEY` and `EMAIL_FROM`. Register a test account on production: the verification email must arrive before you market the product. (Without it, registration works but users cannot receive links.)
 3. **Stripe (test mode first)** — set `STRIPE_SECRET_KEY` (sk_test_…) and register the webhook endpoint `<APP_URL>/api/webhooks/stripe` for `checkout.session.completed` and `invoice.paid`; put the signing secret in `STRIPE_WEBHOOK_SECRET`. Buy a plan with a test card; confirm the subscription row and invoice appear only after the webhook is verified.
-4. **M-Pesa (optional)** — set `MPESA_*` and point Daraja's callback at `<APP_URL>/api/webhooks/mpesa` with `MPESA_CALLBACK_URL`. Replay the same callback twice; the second must be a no-op (dedupe).
+4. **M-Pesa (optional)** — create a Daraja app (sandbox or production) for PayBill or Buy Goods, then set `MPESA_CONSUMER_KEY/SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_ENV`, `MPESA_TRANSACTION_TYPE`, and point the callback at `<APP_URL>/api/webhooks/mpesa` with `MPESA_CALLBACK_URL`. Top up KES 10 in the sandbox with test MSISDN `254708374149`; replay the same callback twice and confirm the second is a no-op (dedupe). Also confirm the "Check payment status" query returns pending/succeeded without double-crediting the wallet.
 5. **Sessions** — log in on the production domain; confirm cookies are `Secure` and `HttpOnly`, and that a suspended user is redirected to `/suspended`.
 6. **Legal** — replace the bracketed placeholders in `/privacy` and `/terms` (company name, address, contacts, refund policy, jurisdiction). Have them reviewed locally; Kenya's ODPC requires a lawful basis and a working erasure path.
 7. **Tracker** — open a website in the app and copy the snippet; it now uses `APP_URL`. Paste it into the site, load the page, and confirm the session appears on the dashboard with a real source.

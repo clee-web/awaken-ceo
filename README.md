@@ -51,7 +51,7 @@ Register a user at `/register`; an owner account, free-plan subscription and zer
 | `DATAFORSEO_LOGIN/PASSWORD` | Keyword research and backlink data |
 | `SERPAPI_KEY` | Rank tracking |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Card subscriptions and wallet top-ups |
-| `MPESA_CONSUMER_KEY/SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_URL` | M-Pesa STK push (currently Safaricom sandbox endpoints) |
+| `MPESA_CONSUMER_KEY/SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_URL`, `MPESA_ENV`, `MPESA_TRANSACTION_TYPE` | M-Pesa STK push (sandbox by default; `MPESA_ENV=production` targets Daraja live, `paybill`/`till`) |
 
 Any provider without credentials is shown as disconnected/not configured in the UI, and its API endpoints return explicit 503 errors.
 
